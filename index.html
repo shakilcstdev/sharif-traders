@@ -1,0 +1,338 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>শরীফ ট্রেডার্স — টিনের দোকান হিসাব</title>
+<script src="https://cdn.jsdelivr.net/npm/xlsx/dist/xlsx.full.min.js"></script>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<header class="topbar">
+  <div class="brand">
+    <div class="brand-icon">🏪</div>
+    <div>
+      <h1>শরীফ ট্রেডার্স</h1>
+      <p>টিনের দোকান · মালিক: শরীফ মিয়া</p>
+    </div>
+  </div>
+  <div class="header-btns">
+    <button id="reminderBtn" class="btn-light" title="বাকি রিমাইন্ডার">🔔<span class="btn-text"> রিমাইন্ডার</span></button>
+    <button id="darkBtn" class="btn-light" title="ডার্ক মোড">🌙</button>
+  </div>
+</header>
+
+<nav class="tabs">
+  <button class="tab active" data-tab="accounts">📒 হিসাব</button>
+  <button class="tab" data-tab="calc">🧮 ক্যালকুলেটর</button>
+  <button class="tab" data-tab="profit">💰 লাভ</button>
+  <button class="tab" data-tab="stock">📦 স্টক</button>
+</nav>
+
+<main>
+  <!-- ============ হিসাব ============ -->
+  <section id="tab-accounts">
+    <div class="welcome">
+      <h2>আসসালামু আলাইকুম 👋</h2>
+      <p id="today" class="muted"></p>
+    </div>
+
+    <div class="summary">
+      <div class="stat-card red">
+        <span class="stat-label">মোট বাকি</span>
+        <h3 id="statDue">৳ ০</h3>
+        <small id="statDueCount">০ জনের কাছে</small>
+      </div>
+      <div class="stat-card green">
+        <span class="stat-label">মোট জমা</span>
+        <h3 id="statReceived">৳ ০</h3>
+        <small>টাকা পেয়েছেন</small>
+      </div>
+      <div class="stat-card blue">
+        <span class="stat-label">মোট টিন বিক্রি</span>
+        <h3 id="statTaken">৳ ০</h3>
+        <small id="statTinSummary">০ বান · ০ টিন</small>
+      </div>
+      <div class="stat-card amber">
+        <span class="stat-label">কাস্টমার</span>
+        <h3 id="statCustomers">০ জন</h3>
+        <small id="statOutCount">OUT: ০ জন</small>
+      </div>
+    </div>
+
+    <div class="panel today-panel">
+      <h3>📅 আজকের হিসাব</h3>
+      <div class="today-grid">
+        <div><span>আজ টাকা পেয়েছেন</span><b id="todayReceived" class="text-green">৳ ০</b></div>
+        <div><span>আজ নতুন বাকি</span><b id="todayDue" class="text-red">৳ ০</b></div>
+        <div><span>আজকের লেনদেন</span><b id="todayCount">০</b></div>
+      </div>
+    </div>
+
+    <div class="panel">
+      <div class="panel-head">
+        <h3>কাস্টমার তালিকা</h3>
+        <button id="addCustomerBtn" class="btn-primary">+ নতুন কাস্টমার</button>
+      </div>
+
+      <div class="filter-row">
+        <button class="filter-btn active" data-filter="all">সব</button>
+        <button class="filter-btn" data-filter="due">বাকি আছে</button>
+        <button class="filter-btn" data-filter="out">OUT (পরিশোধিত)</button>
+      </div>
+
+      <div class="sort-row">
+        <input id="searchInput" class="input" placeholder="🔍 নাম / মোবাইল / ঠিকানা খুঁজুন...">
+        <select id="sortSelect" class="input sort-select">
+          <option value="due_desc">বাকি বেশি আগে</option>
+          <option value="due_asc">বাকি কম আগে</option>
+          <option value="name">নাম অনুযায়ী</option>
+          <option value="recent">সাম্প্রতিক লেনদেন</option>
+        </select>
+      </div>
+
+      <div id="customerList" class="list"></div>
+    </div>
+
+    <div class="panel">
+      <h3>ব্যাকআপ ও রিপোর্ট</h3>
+      <div class="actions">
+        <button id="backupBtn" class="btn-primary">📥 JSON ব্যাকআপ</button>
+        <button id="restoreBtn" class="btn-gray">📤 JSON রিস্টোর</button>
+        <button id="excelAllBtn" class="btn-excel">📊 সব কাস্টমারের Excel</button>
+        <button id="dueListBtn" class="btn-gray">🖨️ বাকির তালিকা প্রিন্ট</button>
+        <input id="restoreFile" type="file" accept=".json" hidden>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ ক্যালকুলেটর ============ -->
+  <section id="tab-calc" class="hidden">
+    <div class="panel">
+      <h3>ক্যালকুলেটর</h3>
+      <p class="muted">টিনের হিসাব, বান হিসাব বা যেকোনো হিসাব করুন</p>
+      <div class="calc-display" id="calcDisplay">0</div>
+      <div class="calc-keys">
+        <button class="key clear" onclick="calcPress('C')">C</button>
+        <button class="key" onclick="calcPress('⌫')">⌫</button>
+        <button class="key op" onclick="calcPress('÷')">÷</button>
+        <button class="key op" onclick="calcPress('×')">×</button>
+        <button class="key" onclick="calcPress('7')">7</button>
+        <button class="key" onclick="calcPress('8')">8</button>
+        <button class="key" onclick="calcPress('9')">9</button>
+        <button class="key op" onclick="calcPress('-')">−</button>
+        <button class="key" onclick="calcPress('4')">4</button>
+        <button class="key" onclick="calcPress('5')">5</button>
+        <button class="key" onclick="calcPress('6')">6</button>
+        <button class="key op" onclick="calcPress('+')">+</button>
+        <button class="key" onclick="calcPress('1')">1</button>
+        <button class="key" onclick="calcPress('2')">2</button>
+        <button class="key" onclick="calcPress('3')">3</button>
+        <button class="key eq" onclick="calcPress('=')">=</button>
+        <button class="key zero" onclick="calcPress('0')">0</button>
+        <button class="key" onclick="calcPress('.')">.</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ লাভ ============ -->
+  <section id="tab-profit" class="hidden">
+    <div class="panel">
+      <h3>নতুন লাভের হিসাব</h3>
+      <p class="muted">টিন কত দামে কিনলেন, কত দামে বিক্রি করলেন দিন → অটো লাভ</p>
+      <input id="pDesc" class="input" placeholder="বিবরণ (যেমন: G-30 টিন ৫ বান)">
+      <div class="grid-2">
+        <input id="pBuy" class="input" type="number" min="0" step="0.01" placeholder="কেনার দাম (৳)">
+        <input id="pSell" class="input" type="number" min="0" step="0.01" placeholder="বিক্রির দাম (৳)">
+      </div>
+      <button id="addProfitBtn" class="btn-primary">সেভ করুন</button>
+      <button id="clearProfitInput" class="btn-gray">ক্লিয়ার</button>
+    </div>
+
+    <div class="summary">
+      <div class="stat-card green"><span class="stat-label">মোট বিক্রি</span><h3 id="pTotalSell">৳ ০</h3></div>
+      <div class="stat-card amber"><span class="stat-label">মোট কেনা</span><h3 id="pTotalBuy">৳ ০</h3></div>
+      <div class="stat-card blue"><span class="stat-label">মোট লাভ</span><h3 id="pTotalProfit">৳ ০</h3></div>
+      <div class="stat-card"><span class="stat-label">এন্ট্রি</span><h3 id="pCount">০</h3></div>
+    </div>
+
+    <div class="panel">
+      <div class="panel-head">
+        <h3>লাভের তালিকা</h3>
+        <button id="clearAllProfitBtn" class="btn-danger">সব মুছুন</button>
+      </div>
+      <div id="profitList"></div>
+    </div>
+  </section>
+
+  <!-- ============ স্টক ============ -->
+  <section id="tab-stock" class="hidden">
+    <div class="panel">
+      <div class="panel-head">
+        <h3>📦 টিনের স্টক</h3>
+        <button id="addStockBtn" class="btn-primary">+ নতুন টিন</button>
+      </div>
+      <p class="muted">কী টিন কয়টা আছে, দাম কত — সব এক জায়গায়। কাস্টমার টিন নিলে পিস দিলে স্টক অটো কমবে।</p>
+    </div>
+
+    <div class="summary">
+      <div class="stat-card blue"><span class="stat-label">মোট আইটেম</span><h3 id="stockCount">০</h3></div>
+      <div class="stat-card green"><span class="stat-label">মোট স্টক মূল্য</span><h3 id="stockValue">৳ ০</h3></div>
+      <div class="stat-card red"><span class="stat-label">স্টক কম</span><h3 id="stockLow">০</h3></div>
+      <div class="stat-card amber"><span class="stat-label">মোট সংখ্যা</span><h3 id="stockQty">০</h3></div>
+    </div>
+
+    <div class="panel">
+      <h3>স্টকের তালিকা</h3>
+      <div id="stockList"></div>
+    </div>
+  </section>
+</main>
+
+<!-- ============ কাস্টমার মডাল ============ -->
+<dialog id="customerModal">
+  <h3 id="customerHeading">নতুন কাস্টমার</h3>
+  <form id="customerForm">
+    <label>কাস্টমারের নাম *</label>
+    <input id="cName" class="input" placeholder="যেমন: রহিম মিয়া" required>
+    <label>মোবাইল নম্বর</label>
+    <input id="cPhone" class="input" placeholder="017XXXXXXXX" type="tel">
+    <label>ঠিকানা / দোকান</label>
+    <input id="cAddress" class="input" placeholder="গ্রাম / বাজার / দোকানের নাম">
+    <div class="modal-actions">
+      <button type="submit" class="btn-primary">সেভ করুন</button>
+      <button type="button" class="btn-gray" id="cancelCustomer">বাতিল</button>
+    </div>
+  </form>
+</dialog>
+
+<!-- ============ লেনদেন মডাল ============ -->
+<dialog id="txModal">
+  <h3 id="txModalTitle">নতুন লেনদেন</h3>
+  <p id="txCustomerName" class="tx-name"></p>
+  <form id="txForm">
+    <label>লেনদেনের ধরন</label>
+    <select id="txType" class="input">
+      <option value="due">📦 টিন/মাল নিলো (বাকি +)</option>
+      <option value="received">💵 টাকা জমা দিলো (বাকি -)</option>
+      <option value="returned">↩️ টিন/মাল ফেরত দিলো (বাকি -)</option>
+      <option value="given">🤝 কাস্টমারকে টাকা দিলাম / অগ্রিম (+)</option>
+    </select>
+
+    <div id="tinFields">
+      <label>কী টিন নিলো (টিনের নাম / সাইজ)</label>
+      <input id="txTinType" class="input" list="tinTypes" placeholder="যেমন: G-28, G-30, 0.40mm, রঙিন টিন">
+      <datalist id="tinTypes">
+        <option value="G-28 (0.35mm)">
+        <option value="G-29 (0.37mm)">
+        <option value="G-30 (0.40mm)">
+        <option value="G-32 (0.45mm)">
+        <option value="0.50mm টিন">
+        <option value="রঙিন টিন">
+        <option value="সাদা টিন">
+        <option value="পাকিস্তানি টিন">
+        <option value="চাইনিজ টিন">
+      </datalist>
+
+      <div class="grid-2">
+        <div>
+          <label>কয় বান (বান্ডেল)</label>
+          <input id="txBan" class="input" type="number" min="0" step="0.5" placeholder="০">
+        </div>
+        <div>
+          <label>কয় টিন / পিস</label>
+          <input id="txPcs" class="input" type="number" min="0" step="1" placeholder="০">
+        </div>
+      </div>
+
+      <div class="grid-2">
+        <div>
+          <label>রেট (৳)</label>
+          <input id="txRate" class="input" type="number" min="0" step="0.01" placeholder="প্রতি টিন/বান দর">
+        </div>
+        <div>
+          <label>রেটের একক</label>
+          <select id="txRateUnit" class="input">
+            <option value="pcs">প্রতি টিন/পিস</option>
+            <option value="ban">প্রতি বান/বান্ডেল</option>
+          </select>
+        </div>
+      </div>
+    </div>
+
+    <label>মোট টাকা (৳) *</label>
+    <input id="txAmount" class="input" type="number" min="0.01" step="0.01" placeholder="মোট টাকা" required>
+
+    <label>বিবরণ / নোট</label>
+    <input id="txNote" class="input" placeholder="যেমন: হাতে পেয়েছি / বাকি লিখলাম">
+
+    <div class="modal-actions">
+      <button type="submit" class="btn-primary">সেভ করুন</button>
+      <button type="button" class="btn-gray" id="cancelTx">বাতিল</button>
+    </div>
+  </form>
+</dialog>
+
+<!-- ============ ইতিহাস মডাল ============ -->
+<dialog id="historyModal" class="wide-dialog">
+  <div class="history-head">
+    <div>
+      <h3 id="historyTitle">কাস্টমারের হিসাব</h3>
+      <p id="historySub" class="muted"></p>
+    </div>
+    <button class="btn-gray" id="closeHistory">✕</button>
+  </div>
+
+  <div id="historySummary" class="history-summary"></div>
+
+  <div class="date-filter">
+    <input type="date" id="histFrom" class="input">
+    <span class="muted">থেকে</span>
+    <input type="date" id="histTo" class="input">
+    <button id="clearHistFilter" class="btn-gray">ক্লিয়ার</button>
+  </div>
+
+  <div id="historyList" class="history-list"></div>
+
+  <div class="actions" style="margin-top:14px">
+    <button id="printReceiptBtn" class="btn-primary">🖨️ রসিদ প্রিন্ট</button>
+    <button id="excelOneBtn" class="btn-excel">📊 এই কাস্টমারের Excel</button>
+  </div>
+</dialog>
+
+<!-- ============ স্টক মডাল ============ -->
+<dialog id="stockModal">
+  <h3 id="stockHeading">নতুন টিন যোগ</h3>
+  <form id="stockForm">
+    <label>টিনের নাম *</label>
+    <input id="sName" class="input" placeholder="যেমন: G-30 (0.40mm)" required>
+    <label>একক</label>
+    <select id="sUnit" class="input">
+      <option value="টিন/পিস">টিন / পিস</option>
+      <option value="বান">বান / বান্ডেল</option>
+    </select>
+    <label>পরিমাণ (স্টকে কত আছে)</label>
+    <input id="sQty" class="input" type="number" min="0" step="1" placeholder="০">
+    <div class="grid-2">
+      <div>
+        <label>কেনার দাম (৳)</label>
+        <input id="sBuy" class="input" type="number" min="0" step="0.01" placeholder="০">
+      </div>
+      <div>
+        <label>বিক্রির দাম (৳)</label>
+        <input id="sSell" class="input" type="number" min="0" step="0.01" placeholder="০">
+      </div>
+    </div>
+    <div class="modal-actions">
+      <button type="submit" class="btn-primary">সেভ করুন</button>
+      <button type="button" class="btn-gray" id="cancelStock">বাতিল</button>
+    </div>
+  </form>
+</dialog>
+
+<div id="toast"></div>
+
+<script src="app.js"></script>
+</body>
+</html>
